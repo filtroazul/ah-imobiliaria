@@ -1128,6 +1128,10 @@ html:not(.motion-ok) .percurso__progresso { transform: scaleY(1); }
   background: var(--bg-alto);
   box-shadow: var(--sombra-alta);
 }
+.chat-painel[hidden],
+.chat-painel__contato-form[hidden],
+.chat-painel__aviso[hidden],
+.chat-painel__contato-abrir[hidden] { display: none; }
 .chat-painel__topo {
   display: flex;
   align-items: center;
@@ -1153,23 +1157,84 @@ html:not(.motion-ok) .percurso__progresso { transform: scaleY(1); }
 }
 .chat-painel__x:hover { background: rgba(255, 255, 255, 0.16); }
 
-/* Fica ATRÁS do iframe: quando o Streamlit termina de pintar, ele some sem
-   precisar de JS nenhum ouvindo o load. */
-.chat-painel__espera {
-  position: absolute;
-  inset: 3.6rem 1.5rem auto;
-  margin: 0;
-  text-align: center;
-  font-size: 0.9rem;
-  color: var(--tinta-fraca);
-}
-.chat-painel iframe {
-  position: relative;
+.chat-painel__mensagens {
   flex: 1;
-  width: 100%;
-  border: 0;
-  background: var(--bg-alto);
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 1rem;
 }
+.chat-painel__mensagem {
+  max-width: 88%;
+  margin: 0;
+  padding: 0.65rem 0.8rem;
+  border-radius: 0.85rem;
+  font-size: 0.9rem;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.chat-painel__mensagem--ia {
+  align-self: flex-start;
+  background: var(--bg);
+  color: var(--tinta);
+}
+.chat-painel__mensagem--cliente {
+  align-self: flex-end;
+  background: var(--vermelho);
+  color: var(--sobre-vermelho);
+}
+.chat-painel__mensagem a { color: var(--vermelho); text-decoration: underline; }
+.chat-painel__contato { padding: 0.5rem 0.8rem; border-top: 1px solid var(--linha); }
+.chat-painel__contato-abrir {
+  border: 0;
+  background: none;
+  color: var(--vermelho);
+  font-size: 0.83rem;
+  cursor: pointer;
+}
+.chat-painel__contato-form { display: grid; gap: 0.4rem; margin-top: 0.4rem; }
+.chat-painel__contato-form label { display: grid; gap: 0.15rem; font-size: 0.75rem; }
+.chat-painel__contato-form input,
+.chat-painel__form textarea {
+  width: 100%;
+  border: 1px solid var(--linha-forte);
+  border-radius: var(--r-campo);
+  background: var(--bg);
+  color: var(--tinta);
+  padding: 0.5rem;
+  font: inherit;
+}
+.chat-painel__contato-form button,
+.chat-painel__form button {
+  border: 0;
+  border-radius: var(--r-btn);
+  background: var(--vermelho);
+  color: var(--sobre-vermelho);
+  cursor: pointer;
+  padding: 0.45rem 0.7rem;
+}
+.chat-painel__form {
+  display: flex;
+  align-items: end;
+  gap: 0.4rem;
+  padding: 0.7rem;
+  border-top: 1px solid var(--linha);
+}
+.chat-painel__form .sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+}
+.chat-painel__form textarea { flex: 1; min-width: 0; resize: none; min-height: 2.5rem; }
+.chat-painel__form button { height: 2.5rem; }
+.chat-painel__form button:disabled { opacity: 0.5; cursor: wait; }
+.chat-painel__aviso { margin: 0; padding: 0 0.8rem 0.6rem; color: var(--vermelho); font-size: 0.8rem; }
 
 @media (max-width: 480px) {
   /* No celular a caixinha vira quase tela cheia: 23rem num aparelho de 390px
