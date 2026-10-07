@@ -103,14 +103,23 @@ const _moeda = new Intl.NumberFormat('pt-BR', {
   style: 'currency', currency: 'BRL', maximumFractionDigits: 0,
 });
 
-export const moeda = (v) => (v == null ? '' : _moeda.format(v));
+const _moedaCentavos = new Intl.NumberFormat('pt-BR', {
+  style: 'currency', currency: 'BRL', minimumFractionDigits: 2, maximumFractionDigits: 2,
+});
+
+export const moeda = (v) => (v == null ? '' :
+  (Number.isInteger(Number(v)) ? _moeda : _moedaCentavos).format(v));
 
 /** "R$ 848.000" para venda, "R$ 2.350/mês" para aluguel. */
 export const precoRotulo = (imovel) => {
+  if (!(Number(imovel.preco) > 0)) return 'Preço sob consulta';
   const valor = imovel.finalidade === 'aluguel'
     ? `${moeda(imovel.preco)}<span class="unidade">/mês</span>`
     : moeda(imovel.preco);
-  return imovel.preco_referencia
+  // Os cadastros importados guardam a unidade e a data da tabela na descrição.
+  const referencia = imovel.preco_referencia ||
+    imovel.descricao?.includes('Valor de referência publicado pela construtora:');
+  return referencia
     ? `<span class="preco-prefixo">Valor de referência</span>${valor}`
     : valor;
 };

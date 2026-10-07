@@ -47,7 +47,7 @@ export const ORIZON = {
     'rooftop de lazer nas duas coberturas, a poucos metros do Shopping RioMar ' +
     'e com acesso direto à Avenida Santos Dumont.\n\n' +
     'O projeto tem 316 unidades, quatro elevadores por torre, edifício-garagem ' +
-    'e mais de 30 ambientes de lazer distribuídos entre piscina, sauna, ' +
+    'e áreas de lazer distribuídas entre piscina, sauna, ' +
     'hidromassagem, espaços gourmet, coworking, academia, áreas infantis e ' +
     'espaços de convivência.',
 
@@ -77,9 +77,26 @@ export const ORIZON = {
     asset('redario.jpg'),
     asset('lounge-teen.jpg'),
     asset('pet-place.jpg'),
+    asset('rooftop-noite.webp'),
+    asset('play-kids.webp'),
+    asset('play-baby.webp'),
+    asset('piquenique.webp'),
+    asset('insercao.webp'),
+    asset('guarita.webp'),
+    asset('churrasqueira.webp'),
+    asset('bicicletario.webp'),
+    asset('jogos.webp'),
+    asset('piscina-infantil.webp'),
+    asset('fachada-close.webp'),
+    asset('web-garden.webp'),
   ],
-  total_fotos: 8,
+  total_fotos: 20,
   videos: [
+    {
+      tipo: 'video',
+      url: 'https://sbbdwruztgkhpkgpbrzl.supabase.co/storage/v1/object/public/imoveis/marketing/orizon/2026-10-07-reel-1caa99c1a7145289.mp4',
+      legenda: 'Reel Orizon Rooftop — Ah Imobiliária',
+    },
     {
       tipo: 'video-link',
       url: 'https://drive.google.com/file/d/1_alGl-CCkAFPpfrjW-i_7CaH2OMOHJYE/view',
@@ -91,7 +108,7 @@ export const ORIZON = {
       legenda: 'Fachada do empreendimento',
     },
   ],
-  total_videos: 2,
+  total_videos: 3,
 
   resumo_tecnico: [
     ['Torres', '2'],
