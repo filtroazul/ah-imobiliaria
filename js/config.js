@@ -31,12 +31,9 @@ export const CONFIG = {
   // Melhor faltar um dado do que exibir um endereço ou e-mail inventado.
   contato: {
     // Só dígitos, com DDI. É isso que monta o link do WhatsApp.
-    // CONFIRMADO pelo dono em 06/08/2026: é este o número, com 8 dígitos
-    // depois do DDD. Chama atenção porque celular no Ceará tem 9 desde 2016,
-    // então parece erro de digitação e não é — não "corrigir" pra
-    // 5585999928999 numa próxima leitura. O wa.me monta o link nos dois
-    // formatos, então não dá pra distinguir testando o link.
-    whatsapp: '558599928999',
+    // Business confirmado pelo dono em 15/11/2026: (85) 9425-3590.
+    // Preservar os 8 dígitos após o DDD, sem acrescentar outro 9.
+    whatsapp: '558594253590',
     instagram: 'ah.imobiliaria',
     email: '',
     creci: 'CRECI-CE 28277', // está impresso na própria logo
