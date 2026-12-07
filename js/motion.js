@@ -51,7 +51,7 @@ export function iniciarMovimento() {
   parallax(gsap);
   fotosInterativasDoHero();
   revelarSecoes(gsap, ScrollTrigger);
-  coberturaPresa(gsap);
+  if (!document.body.classList.contains('home')) coberturaPresa(gsap);
   linhaDoPercurso(gsap, ScrollTrigger);
   botoesMagneticos();
 
@@ -158,6 +158,8 @@ function fotosInterativasDoHero() {
   const desenhar = () => {
     quadro = 0;
     const { abertura, x, y } = proximo;
+    midia.style.setProperty('--hero-tilt-x', `${(-5 + x * 5).toFixed(2)}deg`);
+    midia.style.setProperty('--hero-tilt-y', `${(2 - y * 4).toFixed(2)}deg`);
     const compacto = window.matchMedia('(max-width: 900px)').matches;
     // No celular há só a margem lateral da tela; o scale já abre bastante
     // os cartões, então a translação fica contida para não cortar a foto.

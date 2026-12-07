@@ -147,10 +147,11 @@ export function linkWhatsApp(imovel) {
 const VAZIO = { itens: [], total: 0 };
 
 const correspondeAosFiltros = (imovel, filtros) => {
-  const { finalidade, tipo, bairro, precoMin, precoMax, quartosMin, busca } = filtros;
+  const { finalidade, tipo, bairro, cidade, precoMin, precoMax, quartosMin, busca } = filtros;
   if (finalidade && imovel.finalidade !== finalidade) return false;
   if (tipo && imovel.tipo !== tipo) return false;
   if (bairro && imovel.bairro !== bairro) return false;
+  if (cidade && imovel.cidade !== cidade) return false;
   if (precoMin != null && imovel.preco < precoMin) return false;
   if (precoMax != null && imovel.preco > precoMax) return false;
   if (quartosMin != null && (imovel.quartos ?? 0) < quartosMin) return false;
@@ -170,7 +171,7 @@ const semDuplicarOrizon = (itens) =>
  */
 export async function listarImoveis(filtros = {}) {
   const {
-    finalidade, tipo, bairro, precoMin, precoMax,
+    finalidade, tipo, bairro, cidade, precoMin, precoMax,
     quartosMin, busca, pagina = 0, porPagina = CONFIG.porPagina,
   } = filtros;
 
@@ -208,6 +209,7 @@ export async function listarImoveis(filtros = {}) {
   if (finalidade) q = q.eq('finalidade', finalidade);
   if (tipo) q = q.eq('tipo', tipo);
   if (bairro) q = q.eq('bairro', bairro);
+  if (cidade) q = q.eq('cidade', cidade);
   if (precoMin != null) q = q.gte('preco', precoMin);
   if (precoMax != null) q = q.lte('preco', precoMax);
   if (quartosMin != null) q = q.gte('quartos', quartosMin);
@@ -288,6 +290,36 @@ export async function obterImovel(codigo) {
   data.videos = (data.videos ?? []).sort((a, b) => a.ordem - b.ordem);
   if (!data.mostrar_endereco) { data.logradouro = null; data.numero = null; }
   return data;
+}
+
+/** Metadados leves, sem baixar fotos, agrupados por cidade e bairro. */
+export async function listarLocalizacoes() {
+  const modo = await modoAtual();
+  let itens;
+  if (modo === MODO.EXEMPLO) itens = IMOVEIS_DEMO;
+  else if (modo === MODO.LOCAL) itens = (await local.listarImoveis()).filter(i => PUBLICOS.includes(i.status));
+  else {
+    const sb = await cliente();
+    itens = [];
+    // Pagina para não truncar carteiras maiores no limite padrão do banco.
+    for (let inicio = 0; ; inicio += 1000) {
+      const { data, error } = await sb.from('catalogo').select('id,codigo,cidade,bairro')
+        .in('status', PUBLICOS).order('id').range(inicio, inicio + 999);
+      if (error) throw new Error('Não foi possível carregar as localizações.');
+      itens.push(...(data ?? []));
+      if (!data || data.length < 1000) break;
+    }
+  }
+  const grupos = new Map();
+  for (const item of [ORIZON, ...semDuplicarOrizon(itens)]) {
+    if (!item.cidade || !item.bairro) continue;
+    const chave = JSON.stringify([item.cidade, item.bairro]);
+    const grupo = grupos.get(chave) ?? { cidade: item.cidade, bairro: item.bairro, total: 0 };
+    grupo.total++;
+    grupos.set(chave, grupo);
+  }
+  const comparar = new Intl.Collator('pt-BR', { sensitivity: 'base' }).compare;
+  return [...grupos.values()].sort((a, b) => comparar(a.cidade, b.cidade) || comparar(a.bairro, b.bairro));
 }
 
 /** Bairros que realmente têm imóvel publicado, pra montar o select do filtro. */

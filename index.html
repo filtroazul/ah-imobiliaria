@@ -16,13 +16,12 @@
 
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600&family=Instrument+Sans:ital,wght@0,400;0,500;0,600;1,400&display=swap">
+<link rel="stylesheet" href="css/fonts.css">
 <link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/regular/style.css">
 
 <link rel="stylesheet" href="css/tokens.css">
 <link rel="stylesheet" href="css/site.css">
+<link rel="stylesheet" href="css/home.css">
 
 <!-- Marca que pode animar ANTES do primeiro paint. Se isso rodasse só no
      app.js, o conteúdo apareceria, sumiria e voltaria animando. Se o GSAP
@@ -57,7 +56,8 @@
   })();
 </script>
 </head>
-<body>
+<body class="home">
+<a class="pular-conteudo" href="#catalogo">Ir para o catálogo</a>
 
 <!-- ====================================================== abertura ========
      A logo se desenhando. Só existe quando o <head> escreveu .com-abertura na
@@ -170,18 +170,12 @@
         <!-- Palavra a palavra, não bloco: o olho acompanha a frase sendo
              escrita em vez de receber um parágrafo pronto de uma vez. Sem
              .motion-ok o CSS não esconde nada e isso vira texto comum. -->
-        <h1 class="hero__titulo">
-          <span class="pal">Sua</span> <span class="pal">próxima</span> <span class="pal">casa</span><br>
-          <span class="pal">já</span> <span class="pal">está</span>
-          <span class="pal"><em>no</em></span> <span class="pal"><em>catálogo</em>.</span>
-        </h1>
-        <p class="hero__texto reveal-y">
-          Casas, apartamentos e terrenos para comprar ou alugar em Fortaleza e
-          região, com corretor de verdade do outro lado.
-        </p>
+        <p class="hero__local">Fortaleza e região</p>
+        <h1 class="hero__titulo"><span class="pal">Seu lugar.</span> <span class="pal hero__acento">Seu novo começo.</span></h1>
+        <p class="hero__texto reveal-y">Encontre seu imóvel, conheça a região e agende uma visita com quem entende do lugar.</p>
         <div class="hero__acoes reveal-y">
           <a class="btn" href="#catalogo">Ver imóveis</a>
-          <a class="btn btn--secundario" id="zap-hero" href="#contato">Falar com corretor</a>
+          <a class="btn btn--secundario" href="#localizacoes">Explorar localizações <i class="ph ph-arrow-down-right" aria-hidden="true"></i></a>
         </div>
       </div>
 
@@ -249,13 +243,25 @@
     </form>
   </section>
 
+  <section class="localizacoes container" id="localizacoes" aria-labelledby="t-localizacoes">
+    <div class="localizacoes__intro">
+      <i class="ph ph-map-pin-line" aria-hidden="true"></i>
+      <h2 id="t-localizacoes">Comece pelo lugar.</h2>
+      <p>Cidades e bairros em ordem alfabética. Escolha onde você quer estar.</p>
+    </div>
+    <div class="localizacoes__painel">
+      <label class="campo__rotulo" for="f-cidade">Explore por cidade</label>
+      <select id="f-cidade" aria-controls="lista-localizacoes grade"><option value="">Todas as cidades</option></select>
+      <div class="localizacoes__lista" id="lista-localizacoes" aria-live="polite"><p>Carregando localizações...</p></div>
+    </div>
+  </section>
+
   <!-- ================================================ destaques ========= -->
   <section class="secao container" aria-labelledby="t-destaques">
     <div class="secao__cabeca">
-      <h2 class="secao__titulo reveal-y" id="t-destaques">Três que valem a visita</h2>
+      <h2 class="secao__titulo reveal-y" id="t-destaques">Imóveis que merecem sua visita</h2>
       <p class="secao__apoio reveal-y">
-        A seleção que o corretor deixaria por último se tivesse que abrir mão
-        de alguma coisa da carteira.
+        Uma seleção de destaques para conhecer de perto.
       </p>
     </div>
     <div class="destaques__grade" id="destaques" aria-busy="true"></div>
@@ -269,6 +275,7 @@
         <span class="contagem" id="contagem">Carregando a carteira.</span>
       </p>
     </div>
+    <div class="catalogo__filtros"><p id="filtros-ativos" aria-live="polite">Explore todos os imóveis da carteira.</p><button class="btn btn--secundario" id="limpar-filtros" type="button" hidden>Limpar filtros <i class="ph ph-x" aria-hidden="true"></i></button></div>
     <div class="catalogo__grade" id="grade" aria-busy="true" aria-live="polite"></div>
     <div class="catalogo__rodape">
       <button class="btn btn--secundario" id="carregar-mais" hidden>Carregar mais imóveis</button>
@@ -280,8 +287,8 @@
        Serve pra fixar onde a imobiliária atua antes de pedir o contato. -->
   <section class="cobertura" id="cobertura" aria-labelledby="t-cobertura">
     <div class="cobertura__fundo" id="cobertura-fundo"
-         style="background-image:url('https://picsum.photos/seed/ah-fortaleza-aerea/1920/1280')"
-         role="img" aria-label="Vista aérea de Fortaleza ao entardecer"></div>
+         style="background-image:url('assets/orizon/rooftop-barbecue.jpg')"
+         role="img" aria-label="Área de convivência do empreendimento Orizon Rooftop"></div>
     <div class="container cobertura__conteudo">
       <h2 class="cobertura__titulo reveal-y" id="t-cobertura">
         A gente conhece a rua, não só o CEP.

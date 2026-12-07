@@ -4,11 +4,11 @@
 
 import { CONFIG } from './config.js';
 import {
-  listarImoveis, listarDestaques, listarBairros,
+  listarImoveis, listarDestaques, listarBairros, listarLocalizacoes,
   registrarLead, linkWhatsApp,
 } from './dados.js';
 import {
-  cardImovel, esqueletos, aviso, lerNumero, mascararMoeda, ligarFaixaDeExemplo,
+  cardImovel, esqueletos, aviso, escapar, lerNumero, mascararMoeda, ligarFaixaDeExemplo,
 } from './ui.js';
 import { iniciarMovimento, revelarNovos, revelarBairros, recalcular } from './motion.js';
 import { ligarChat } from './chat.js';
@@ -16,7 +16,7 @@ import { ligarChat } from './chat.js';
 const $ = (sel, raiz = document) => raiz.querySelector(sel);
 const $$ = (sel, raiz = document) => [...raiz.querySelectorAll(sel)];
 
-const estado = { filtros: {}, pagina: 0, total: 0, carregando: false };
+const estado = { filtros: {}, pagina: 0, total: 0, carregando: false, requisicao: 0 };
 
 /* ------------------------------------------------------------- contato ---- */
 
@@ -65,6 +65,15 @@ function ligarMenu() {
     botao.setAttribute('aria-label', aberta ? 'Fechar menu' : 'Abrir menu');
   });
 
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && nav.classList.contains('nav--aberta')) {
+      nav.classList.remove('nav--aberta');
+      botao.setAttribute('aria-expanded', 'false');
+      botao.setAttribute('aria-label', 'Abrir menu');
+      botao.focus();
+    }
+  });
+
   nav.addEventListener('click', (e) => {
     if (e.target.closest('a')) {
       nav.classList.remove('nav--aberta');
@@ -75,23 +84,59 @@ function ligarMenu() {
 
 /* ------------------------------------------------------------- filtros ---- */
 
-async function popularBairros() {
+let localizacoes = [];
+function atualizarLocalizacoes() {
+  const cidade = $('#f-cidade').value;
+  const grupos = localizacoes.filter(l => !cidade || l.cidade === cidade);
   const select = $('#f-bairro');
-  if (!select) return;
+  const anterior = select.value;
+  const bairros = [...new Set(grupos.map(l => l.bairro))].sort((a,b) => a.localeCompare(b, 'pt-BR'));
+  select.replaceChildren(new Option('Todos os bairros', ''), ...bairros.map(b => new Option(b, b)));
+  if (bairros.includes(anterior)) select.value = anterior;
+  const cidades = [...new Set(grupos.map(l => l.cidade))];
+  $('#lista-localizacoes').innerHTML = cidades.map(c => `<div class="localizacao-grupo"><h3>${escapar(c)}</h3><div class="localizacao-bairros">${grupos.filter(l => l.cidade === c).map(l => `<button type="button" class="localizacao" data-cidade="${escapar(c)}" data-local="${escapar(l.bairro)}" aria-pressed="${select.value === l.bairro && cidade === c}"><span>${escapar(l.bairro)}</span><span class="localizacao__total">${l.total}<span class="so-leitor"> ${l.total === 1 ? 'imóvel' : 'imóveis'}</span></span><i class="ph ph-arrow-up-right" aria-hidden="true"></i></button>`).join('')}</div></div>`).join('') || '<p>Nenhuma localização disponível.</p>';
+}
+function aplicarBusca(rolar = false) {
+  estado.filtros = lerFiltros();
+  estado.pagina = 0;
+  carregarCatalogo({ reiniciar: true });
+  if (rolar) $('#catalogo').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth', block: 'start' });
+}
+async function popularBairros() {
   try {
-    const bairros = await listarBairros();
-    select.insertAdjacentHTML(
-      'beforeend',
-      bairros.map((b) => `<option value="${b}">${b}</option>`).join('')
-    );
+    localizacoes = await listarLocalizacoes();
+    const cidades = [...new Set(localizacoes.map(l => l.cidade))];
+    $('#f-cidade').replaceChildren(new Option('Todas as cidades', ''), ...cidades.map(c => new Option(c,c)));
+    atualizarLocalizacoes();
   } catch {
-    // Sem bairro no select o filtro continua funcionando pelos outros campos.
+    $('#lista-localizacoes').innerHTML = '<p>Não foi possível carregar as localizações. <button type="button" id="repetir-localizacoes">Tentar novamente</button></p>';
+    $('#repetir-localizacoes').addEventListener('click', popularBairros);
   }
+}
+function ligarLocalizacoes() {
+  $('#f-cidade').addEventListener('change', () => { atualizarLocalizacoes(); aplicarBusca(); });
+  $('#lista-localizacoes').addEventListener('click', e => {
+    const botao = e.target.closest('[data-local]');
+    if (!botao) return;
+    $('#f-cidade').value = botao.dataset.cidade;
+    atualizarLocalizacoes();
+    $('#f-bairro').value = botao.dataset.local;
+    atualizarLocalizacoes();
+    aplicarBusca(true);
+  });
+  $('#f-bairro').addEventListener('change', atualizarLocalizacoes);
+  $('#limpar-filtros').addEventListener('click', () => {
+    $('#form-busca').reset();
+    $('#f-cidade').value = '';
+    atualizarLocalizacoes();
+    aplicarBusca();
+  });
 }
 
 function lerFiltros() {
   const forma = $('#form-busca');
   return {
+    cidade: $('#f-cidade').value || undefined,
     finalidade: $('#f-finalidade', forma).value || undefined,
     tipo: $('#f-tipo', forma).value || undefined,
     bairro: $('#f-bairro', forma).value || undefined,
@@ -251,7 +296,11 @@ async function carregarCatalogo({ reiniciar = false } = {}) {
   const grade = $('#grade');
   const botao = $('#carregar-mais');
   const contagem = $('#contagem');
-  if (!grade || estado.carregando) return;
+  if (!grade || (estado.carregando && !reiniciar)) return;
+  const requisicao = ++estado.requisicao;
+  const ativos = [estado.filtros.cidade, estado.filtros.bairro, estado.filtros.finalidade === 'venda' ? 'Comprar' : estado.filtros.finalidade === 'aluguel' ? 'Alugar' : '', estado.filtros.tipo, estado.filtros.precoMax != null ? `Até R$ ${estado.filtros.precoMax.toLocaleString('pt-BR')}` : ''].filter(Boolean);
+  $('#filtros-ativos').textContent = ativos.join(' · ') || 'Explore todos os imóveis da carteira.';
+  $('#limpar-filtros').hidden = !ativos.length;
 
   estado.carregando = true;
   botao.disabled = true;
@@ -263,6 +312,7 @@ async function carregarCatalogo({ reiniciar = false } = {}) {
       ...estado.filtros,
       pagina: estado.pagina,
     });
+    if (requisicao !== estado.requisicao) return;
     estado.total = total;
 
     if (reiniciar && !itens.length) {
@@ -290,6 +340,7 @@ async function carregarCatalogo({ reiniciar = false } = {}) {
       total === 1 ? '1 imóvel disponível.' : `${mostrados} de ${total} imóveis disponíveis.`;
     botao.hidden = mostrados >= total;
   } catch (erro) {
+    if (requisicao !== estado.requisicao) return;
     grade.innerHTML = aviso({
       icone: 'ph-warning-circle',
       titulo: 'Não consegui carregar o catálogo',
@@ -299,6 +350,7 @@ async function carregarCatalogo({ reiniciar = false } = {}) {
     contagem.textContent = '';
     botao.hidden = true;
   } finally {
+    if (requisicao !== estado.requisicao) return;
     estado.carregando = false;
     botao.disabled = false;
     grade.setAttribute('aria-busy', 'false');
@@ -322,13 +374,15 @@ async function carregarBairrosDaCobertura() {
   try {
     const bairros = await listarBairros();
     alvo.innerHTML = bairros
-      .map((b) => `<a class="bairro" href="#catalogo" data-bairro="${b}">${b}</a>`)
+      .map((b) => `<a class="bairro" href="#catalogo" data-bairro="${escapar(b)}">${escapar(b)}</a>`)
       .join('');
     revelarBairros([...alvo.children]);
 
     alvo.addEventListener('click', (e) => {
       const link = e.target.closest('[data-bairro]');
       if (!link) return;
+      $('#f-cidade').value = '';
+      atualizarLocalizacoes();
       $('#f-bairro').value = link.dataset.bairro;
       estado.filtros = lerFiltros();
       estado.pagina = 0;
@@ -402,6 +456,7 @@ function iniciar() {
   preencherContato();
   ligarMenu();
   ligarBusca();
+  ligarLocalizacoes();
   ligarPaginacao();
   ligarFormularioContato();
 
