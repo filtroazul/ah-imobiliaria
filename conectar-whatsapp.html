@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Conectar WhatsApp ao atendimento | AH Imóveis</title>
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#6e181b">
+  <meta name="color-scheme" content="light">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600&family=Instrument+Sans:ital,wght@0,400;0,500;0,600;1,400&display=swap">
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/legal.css">
+  <style>
+    .legal-conteudo h1 { font-size: clamp(1.9rem, 3.6vw, 2.8rem); line-height: 1.1; }
+    .conectar-passos { padding-left: 1.25rem; }
+    .conectar-passos li { margin: .6rem 0; }
+    .conectar-botao {
+      display: inline-flex; align-items: center; justify-content: center; gap: .5rem;
+      min-height: 3.25rem; padding: 0 1.5rem; margin-top: .5rem;
+      border: 0; border-radius: .6rem; cursor: pointer;
+      background: #6e181b; color: #fff; font: 600 1.05rem/1 var(--fonte-texto, system-ui);
+    }
+    .conectar-botao:hover:not(:disabled) { background: #57120f; }
+    .conectar-botao:focus-visible { outline: 3px solid #d9a441; outline-offset: 3px; }
+    .conectar-botao:disabled { background: #9b8f8f; cursor: not-allowed; }
+    .conectar-status { min-height: 1.6em; margin-top: 1rem; font-weight: 500; }
+    .conectar-status[data-tipo="ok"] { color: #1d6b3a; }
+    .conectar-status[data-tipo="erro"] { color: #a1261f; }
+  </style>
+</head>
+<body>
+  <header class="legal-topo">
+    <div class="legal-topo__dentro">
+      <a class="legal-marca" href="index.html"><img src="marca.svg" alt=""><span>AH Imóveis</span></a>
+      <a class="legal-voltar" href="index.html">Voltar ao site</a>
+    </div>
+  </header>
+  <main class="legal-conteudo">
+    <p class="legal-selo">Atendimento pelo WhatsApp</p>
+    <h1>Conectar o WhatsApp Business ao atendimento</h1>
+    <p>Esta página liga o assistente da AH Imóveis ao WhatsApp Business do número <strong>(85) 9425-3590</strong>. O WhatsApp continua funcionando normalmente no celular, e todas as conversas continuam aparecendo nele.</p>
+
+    <section class="legal-bloco">
+      <h2>Antes de começar</h2>
+      <ul class="conectar-passos">
+        <li>Tenha em mãos o celular com o <strong>WhatsApp Business</strong> do número (85) 9425-3590, atualizado.</li>
+        <li>Use esta página num computador. O WhatsApp no celular vai ler um QR code que aparece na tela.</li>
+        <li>Faça isso só uma vez. Depois de conectado, não precisa repetir.</li>
+      </ul>
+    </section>
+
+    <section class="legal-bloco">
+      <h2>Conectar</h2>
+      <button class="conectar-botao" id="conectar" type="button" disabled>Carregando…</button>
+      <p class="conectar-status" id="status" role="status" aria-live="polite"></p>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      var APP_ID = '899316022982852';
+      var CONFIG_ID = '1753296306512675';
+      // Mesmo servidor do CRM (js/config.js, backendUrl).
+      var SERVIDOR = 'https://clergyman-rewrite-jolt.ngrok-free.dev';
+      var botao = document.getElementById('conectar');
+      var status = document.getElementById('status');
+      var codigo = '', conclusao = null, enviado = false;
+
+      function mostrar(texto, tipo) { status.textContent = texto; status.dataset.tipo = tipo || ''; }
+
+      async function concluir() {
+        if (enviado || !codigo || !conclusao) return;
+        enviado = true;
+        mostrar('Conferindo a conexão…');
+        try {
+          var r = await fetch(SERVIDOR + '/ah/whatsapp/conectar', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'ngrok-skip-browser-warning': 'true' },
+            body: JSON.stringify({
+              event: conclusao.event, code: codigo,
+              waba_id: conclusao.data.waba_id, phone_number_id: conclusao.data.phone_number_id || ''
+            })
+          });
+          var d = {};
+          try { d = await r.json(); } catch (_) {}
+          if (r.ok) {
+            mostrar('Pronto! O WhatsApp foi conectado. Pode avisar o Iagho.', 'ok');
+            botao.textContent = 'Conectado';
+          } else {
+            mostrar((d && d.error) || 'Não foi possível confirmar a conexão. Avise o Iagho.', 'erro');
+          }
+        } catch (_) {
+          mostrar('Sem resposta do servidor. Avise o Iagho antes de tentar de novo.', 'erro');
+        } finally {
+          codigo = '';
+        }
+      }
+
+      window.addEventListener('message', function (e) {
+        if (!/^https:\/\/([a-z]+\.)?facebook\.com$/.test(e.origin)) return;
+        var d;
+        try { d = typeof e.data === 'string' ? JSON.parse(e.data) : e.data; } catch (_) { return; }
+        if (!d || d.type !== 'WA_EMBEDDED_SIGNUP') return;
+        if (d.event === 'FINISH_WHATSAPP_BUSINESS_APP_ONBOARDING' && d.data && d.data.waba_id) {
+          conclusao = d; concluir();
+        } else if (d.event === 'CANCEL') {
+          mostrar('A conexão foi interrompida antes do fim. Pode tentar de novo.', 'erro');
+          botao.disabled = false;
+        }
+      });
+
+      window.fbAsyncInit = function () {
+        FB.init({ appId: APP_ID, autoLogAppEvents: false, xfbml: false, version: 'v26.0' });
+        botao.textContent = 'Conectar WhatsApp Business';
+        botao.disabled = false;
+      };
+
+      botao.addEventListener('click', function () {
+        botao.disabled = true;
+        enviado = false; conclusao = null; codigo = '';
+        mostrar('Siga as instruções na janela do Facebook…');
+        FB.login(function (resposta) {
+          if (resposta.authResponse && resposta.authResponse.code) {
+            codigo = resposta.authResponse.code;
+            if (conclusao) { concluir(); }
+            else { setTimeout(function () { if (!conclusao && !enviado) { mostrar('A Meta não confirmou o fim da conexão. Avise o Iagho.', 'erro'); botao.disabled = false; } }, 8000); }
+          } else if (!enviado) {
+            mostrar('A janela foi fechada antes do fim. Pode tentar de novo.', 'erro');
+            botao.disabled = false;
+          }
+        }, {
+          config_id: CONFIG_ID,
+          response_type: 'code',
+          override_default_response_type: true,
+          extras: { setup: {}, featureType: 'whatsapp_business_app_onboarding', sessionInfoVersion: '3' }
+        });
+      });
+    })();
+  </script>
+  <script async defer crossorigin="anonymous" src="https://connect.facebook.net/pt_BR/sdk.js"></script>
+</body>
+</html>
